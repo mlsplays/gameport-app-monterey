@@ -46,6 +46,10 @@ data class PatchContext(
     val hasExpansionFiles: Boolean = false,
     /** The headset family of this device (`meta`, `pico`, `openxr`), null when unknown or not a headset ([app.gameport.core.patch.patches.MetaLoaderStubPatch]). */
     val deviceFamily: String? = null,
+    /** The specific model of the headset (e.g., "Quest", "Quest 2", "Quest 3", "Quest 3S", "Quest Pro"), null when unknown. */
+    val deviceModel: String? = null,
+    /** The codename of the headset (e.g., "monterey" for Quest 1, "hollywood" for Quest 2, "eureka" for Quest 3/Pro, "panama" for Quest 3S), null when unknown. */
+    val deviceCodename: String? = null,
     /**
      * On a Pico, disguise the game so the store's local recognition model does not take it for a title it sells: GamePort is added to the label
      * ([app.gameport.core.patch.patches.AppLabelPatch]) and its logo is inset into the icon ([app.gameport.core.patch.patches.PicoDisguisePatch]). False everywhere else.

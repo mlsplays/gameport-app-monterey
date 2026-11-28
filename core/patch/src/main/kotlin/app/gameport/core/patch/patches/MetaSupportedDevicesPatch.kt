@@ -25,6 +25,9 @@ import com.reandroid.json.JSONObject
  * Only on a Meta headset, only for a VR game, only when the player chose a frame rate for it ([PatchContext.metaHighRefresh]): a game left as it is keeps its own manifest, since
  * leaving compatibility mode changes more than the frame rates. And only when the game says nothing about it: a list the game came with is never replaced.
  * GamePort leaves a mark ([MARK]) when it adds the list, so it can be told apart from the game's own and taken away by patching the game again.
+ *
+ * Quest 1 (codename "monterey", model "Quest") only supports 72 Hz and its VrDriver does not recognize "quest3" or "quest3s" as valid device types.
+ * Declaring support for them causes a crash ("Unknown device type: quest 3"). This patch excludes Quest 1 from the Quest 3/3S entries.
  */
 object MetaSupportedDevicesPatch : ApkPatch {
     override val id = "meta_supported_devices"
@@ -39,13 +42,30 @@ object MetaSupportedDevicesPatch : ApkPatch {
     /** The metadata GamePort adds beside the list, to tell that the list is its own. */
     const val MARK = "app.gameport.supported_devices"
 
-    /** The current Quests, as Meta names them for this entry. */
+    /** The current Quests (Quest 2 and newer), as Meta names them for this entry. */
     const val VALUE = "quest2|questpro|quest3|quest3s"
+
+    /** Quest 1's codename and model identifiers. */
+    private const val QUEST_1_CODENAME = "monterey"
+    private const val QUEST_1_MODEL = "Quest"
+
+    /** The Quest 1 only supports 72 Hz; it gets no Quest 3/3S entries. */
+    private const val VALUE_QUEST_1 = "quest2|questpro"
 
     internal fun wanted(context: PatchContext): Boolean = context.isVr != false && context.deviceFamily == FAMILY && context.metaHighRefresh
 
+    /** Returns true when the device is a Quest 1 (original Quest), which cannot handle quest3/quest3s in supportedDevices. */
+    private fun isQuest1(context: PatchContext): Boolean {
+        val codename = context.deviceCodename?.lowercase() ?: ""
+        val model = context.deviceModel?.lowercase() ?: ""
+        return codename == QUEST_1_CODENAME || model == QUEST_1_MODEL || model.startsWith("quest 1")
+    }
+
+    /** The supportedDevices value appropriate for this device. */
+    private fun supportedDevicesValue(context: PatchContext): String = if (isQuest1(context)) VALUE_QUEST_1 else VALUE
+
     override fun apply(session: PatchSession, context: PatchContext, assets: PatchAssets) {
-        if (wanted(context)) patchManifest(session.manifest)
+        if (wanted(context)) patchManifest(session.manifest, context)
         // The player turned the choice off: a game patched again keeps what an earlier patch gave it, so the declaration GamePort added (it left its mark) is taken away.
         else if (context.deviceFamily == FAMILY) removeOwn(session.manifest)
     }
@@ -63,14 +83,15 @@ object MetaSupportedDevicesPatch : ApkPatch {
         }
     }
 
-    internal fun patchManifest(manifest: JSONObject) {
+    internal fun patchManifest(manifest: JSONObject, context: PatchContext) {
         manifest.takeNodesEach({ named("manifest") }) {
             takeNodesEach({ named("application") }) {
                 takeNodes {
                     val nodes = this ?: JSONArray()
                     val present = nodes.elemEach<JSONObject> { named("meta-data") }.mapNotNull { it.nameAttribute() }.toSet()
                     if (NAME !in present) {
-                        nodes.put(element("meta-data", ManifestAttr("name", ATTR_NAME, "STRING", NAME), ManifestAttr("value", ATTR_VALUE, "STRING", VALUE)))
+                        val value = supportedDevicesValue(context)
+                        nodes.put(element("meta-data", ManifestAttr("name", ATTR_NAME, "STRING", NAME), ManifestAttr("value", ATTR_VALUE, "STRING", value)))
                         nodes.put(element("meta-data", ManifestAttr("name", ATTR_NAME, "STRING", MARK), ManifestAttr("value", ATTR_VALUE, "STRING", "1")))
                     }
                     nodes

@@ -40,6 +40,12 @@ class PackageGateway @Inject constructor(
     /** The headset family of this device (`meta`, `pico`, `openxr`), null when it is not a headset. */
     val vrFamily: String? get() = device.vrPlatform?.id
 
+    /** The model name of this device (e.g., "Quest", "Quest 2", "Quest 3"), null when not a headset. */
+    val deviceModel: String? get() = if (device.isHeadset) device.model else null
+
+    /** The codename of this device (e.g., "monterey" for Quest 1, "hollywood" for Quest 2), null when not a headset. */
+    val deviceCodename: String? get() = if (device.isHeadset) device.codename else null
+
     /** The Android version of this device: a game that asks for a newer one is not installable here as it is ([app.gameport.core.patch.patches.MinSdkPatch]). */
     val deviceSdk: Int get() = android.os.Build.VERSION.SDK_INT
 
