@@ -152,4 +152,45 @@ class MetaSupportedDevicesPatchTest {
             metaOf(root),
         )
     }
+
+    @Test
+    fun `Quest 1 replaces existing quest3 or quest3s in supportedDevices with safe value`() {
+        val ctx = context(isVr = true, family = "meta", deviceCodename = "monterey")
+        val root = manifest(metaData("com.oculus.supportedDevices", "quest2|questpro|quest3|quest3s"))
+        MetaSupportedDevicesPatch.patchManifest(root, ctx)
+        assertEquals(
+            listOf<Pair<String?, String?>>("com.oculus.supportedDevices" to "quest2|questpro", "app.gameport.supported_devices" to "1"),
+            metaOf(root),
+        )
+    }
+
+    @Test
+    fun `Quest 1 replaces existing quest3 in supportedDevices with safe value`() {
+        val ctx = context(isVr = true, family = "meta", deviceCodename = "monterey")
+        val root = manifest(metaData("com.oculus.supportedDevices", "quest2|quest3"))
+        MetaSupportedDevicesPatch.patchManifest(root, ctx)
+        assertEquals(
+            listOf<Pair<String?, String?>>("com.oculus.supportedDevices" to "quest2|questpro", "app.gameport.supported_devices" to "1"),
+            metaOf(root),
+        )
+    }
+
+    @Test
+    fun `Quest 1 replaces existing quest3s in supportedDevices with safe value`() {
+        val ctx = context(isVr = true, family = "meta", deviceCodename = "monterey")
+        val root = manifest(metaData("com.oculus.supportedDevices", "quest2|questpro|quest3s"))
+        MetaSupportedDevicesPatch.patchManifest(root, ctx)
+        assertEquals(
+            listOf<Pair<String?, String?>>("com.oculus.supportedDevices" to "quest2|questpro", "app.gameport.supported_devices" to "1"),
+            metaOf(root),
+        )
+    }
+
+    @Test
+    fun `Quest 2 does not replace game's own supportedDevices list even with quest3`() {
+        val ctx = context(isVr = true, family = "meta", deviceCodename = "hollywood")
+        val root = manifest(metaData("com.oculus.supportedDevices", "quest2|quest3"))
+        MetaSupportedDevicesPatch.patchManifest(root, ctx)
+        assertEquals(listOf<Pair<String?, String?>>("com.oculus.supportedDevices" to "quest2|quest3"), metaOf(root))
+    }
 }

@@ -8,6 +8,7 @@ import app.gameport.core.patch.json.ATTR_NAME
 import app.gameport.core.patch.json.ATTR_VALUE
 import app.gameport.core.patch.json.ManifestAttr
 import app.gameport.core.patch.json.element
+import app.gameport.core.patch.json.elem
 import app.gameport.core.patch.json.elemEach
 import app.gameport.core.patch.json.named
 import app.gameport.core.patch.json.nameAttribute
@@ -88,9 +89,29 @@ object MetaSupportedDevicesPatch : ApkPatch {
             takeNodesEach({ named("application") }) {
                 takeNodes {
                     val nodes = this ?: JSONArray()
-                    val present = nodes.elemEach<JSONObject> { named("meta-data") }.mapNotNull { it.nameAttribute() }.toSet()
-                    if (NAME !in present) {
-                        val value = supportedDevicesValue(context)
+                    val metaNodes = nodes.elemEach<JSONObject> { named("meta-data") }
+                    val existing = metaNodes.firstOrNull { it.nameAttribute() == NAME }
+                    val value = supportedDevicesValue(context)
+                    if (existing != null) {
+                        val currentValue = existing.elem<JSONArray>("attributes")
+                            ?.elemEach<JSONObject> { named("value") }
+                            ?.firstOrNull()
+                            ?.opt("data")?.toString() ?: ""
+                        // On Quest 1, replace any value that contains quest3/quest3s with the safe value
+                        if (isQuest1(context) && (currentValue.contains("quest3") || currentValue.contains("quest3s"))) {
+                            existing.elem<JSONArray>("attributes")
+                                ?.elemEach<JSONObject> { named("value") }
+                                ?.firstOrNull()
+                                ?.put("data", value)
+                            // Ensure our mark is present
+                            val markNode = metaNodes.firstOrNull { it.nameAttribute() == MARK }
+                            if (markNode == null) {
+                                nodes.put(element("meta-data", ManifestAttr("name", ATTR_NAME, "STRING", MARK), ManifestAttr("value", ATTR_VALUE, "STRING", "1")))
+                            }
+                        }
+                        // If not Quest 1, or value doesn't contain quest3/quest3s, leave as-is (game's own list)
+                    } else {
+                        // No existing entry: add our value and mark
                         nodes.put(element("meta-data", ManifestAttr("name", ATTR_NAME, "STRING", NAME), ManifestAttr("value", ATTR_VALUE, "STRING", value)))
                         nodes.put(element("meta-data", ManifestAttr("name", ATTR_NAME, "STRING", MARK), ManifestAttr("value", ATTR_VALUE, "STRING", "1")))
                     }
