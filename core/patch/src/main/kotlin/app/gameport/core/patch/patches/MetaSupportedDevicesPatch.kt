@@ -58,7 +58,7 @@ object MetaSupportedDevicesPatch : ApkPatch {
     private fun isQuest1(context: PatchContext): Boolean {
         val codename = context.deviceCodename?.lowercase() ?: ""
         val model = context.deviceModel?.lowercase() ?: ""
-        return codename == QUEST_1_CODENAME || model == QUEST_1_MODEL || model.startsWith("quest 1")
+        return codename == QUEST_1_CODENAME || model == QUEST_1_MODEL.lowercase() || model.startsWith("quest 1")
     }
 
     /** The supportedDevices value appropriate for this device. */
