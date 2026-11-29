@@ -53,8 +53,6 @@ object MetaSupportedDevicesPatch : ApkPatch {
     /** The Quest 1 only supports 72 Hz; it gets no Quest 3/3S entries. */
     private const val VALUE_QUEST_1 = "quest2|questpro"
 
-    internal fun wanted(context: PatchContext): Boolean = context.isVr != false && context.deviceFamily == FAMILY && context.metaHighRefresh
-
     /** Returns true when the device is a Quest 1 (original Quest), which cannot handle quest3/quest3s in supportedDevices. */
     private fun isQuest1(context: PatchContext): Boolean {
         val codename = context.deviceCodename?.lowercase() ?: ""
@@ -64,6 +62,16 @@ object MetaSupportedDevicesPatch : ApkPatch {
 
     /** The supportedDevices value appropriate for this device. */
     private fun supportedDevicesValue(context: PatchContext): String = if (isQuest1(context)) VALUE_QUEST_1 else VALUE
+
+    /** Whether this patch should run for the given context.
+     * On Quest 1: always run to strip quest3/quest3s (they cause a hard crash).
+     * On other Meta headsets: only run when the player chose a custom refresh rate (metaHighRefresh). */
+    internal fun wanted(context: PatchContext): Boolean {
+        if (context.isVr != false && context.deviceFamily == FAMILY) {
+            return if (isQuest1(context)) true else context.metaHighRefresh
+        }
+        return false
+    }
 
     override fun apply(session: PatchSession, context: PatchContext, assets: PatchAssets) {
         if (wanted(context)) patchManifest(session.manifest, context)

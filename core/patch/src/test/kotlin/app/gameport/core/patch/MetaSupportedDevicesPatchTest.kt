@@ -58,8 +58,21 @@ class MetaSupportedDevicesPatchTest {
     }
 
     @Test
-    fun `a game is left as it is when the player chose no frame rate`() {
-        assertFalse(MetaSupportedDevicesPatch.wanted(context(isVr = true, family = "meta", chosen = false)))
+    fun `a game is left as it is when the player chose no frame rate (Quest 2+)`() {
+        // On Quest 2+, the patch only runs when a custom refresh rate is chosen
+        assertFalse(MetaSupportedDevicesPatch.wanted(context(isVr = true, family = "meta", chosen = false, deviceCodename = "hollywood")))
+    }
+
+    @Test
+    fun `Quest 1 patch runs even when player chose no frame rate (to prevent crash)`() {
+        // On Quest 1, the patch ALWAYS runs to strip quest3/quest3s which cause a hard crash
+        assertTrue(MetaSupportedDevicesPatch.wanted(context(isVr = true, family = "meta", chosen = false, deviceCodename = "monterey")))
+        val root = manifest(metaData("com.oculus.supportedDevices", "quest2|questpro|quest3|quest3s"))
+        MetaSupportedDevicesPatch.patchManifest(root, context(isVr = true, family = "meta", chosen = false, deviceCodename = "monterey"))
+        assertEquals(
+            listOf<Pair<String?, String?>>("com.oculus.supportedDevices" to "quest2|questpro", "app.gameport.supported_devices" to "1"),
+            metaOf(root),
+        )
     }
 
     @Test
