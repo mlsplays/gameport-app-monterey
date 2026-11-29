@@ -40,10 +40,20 @@ object XrLayerPatch : ApkPatch {
     override fun apply(session: PatchSession, context: PatchContext, assets: PatchAssets) {
         // The OpenXR layer only concerns VR games.
         if (context.isVr == false) return
+        // Quest 1 (Adreno 540) cannot support the Vulkan-based OpenXR layer (ngfx_rs).
+        // Its libXrApiLayer_gameport.so tries to create a Vulkan device which fails validation.
+        if (isQuest1(context)) return
         val library = runCatching { assets.xrLayer?.open()?.use { it.readBytes() } }.getOrNull() ?: return
         session.addFile(LIBRARY_PATH, library)
         val metaPlugin = session.hasFile(OvrPluginStandInPatch.LIBRARY_PATH) && session.readFile(OvrPluginStandInPatch.LIBRARY_PATH)?.let { it.size > MIN_REAL_PLUGIN_BYTES } == true
         session.addFile(MANIFEST_PATH, manifest(context.deviceFamily == PicoMetadataPatch.FAMILY && metaPlugin).toByteArray())
+    }
+
+    /** Quest 1's Adreno 540 cannot handle the Vulkan-based OpenXR layer. */
+    private fun isQuest1(context: PatchContext): Boolean {
+        val codename = context.deviceCodename?.lowercase() ?: ""
+        val model = context.deviceModel?.lowercase() ?: ""
+        return codename == "monterey" || model == "quest" || model.startsWith("quest 1")
     }
 
     /** The stand-in GamePort gives some games weighs a few kilobytes; the real OVRPlugin, megabytes. */
